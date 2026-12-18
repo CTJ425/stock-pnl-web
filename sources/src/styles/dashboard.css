@@ -2246,3 +2246,106 @@ table.hl-table {
     color: var(--cds-text-secondary);
   }
 }
+
+/* ---------- 持倉配置 (2026-12-18): Sankey 市場 → 產業 → 股票 ----------
+ * Bands are identity colours (--chart-c*) at 35%, 60% under the pointer; nodes are square ink bars;
+ * labels sit on a paper halo so a band behind them never hides them. */
+.stmt-alloc {
+  margin-top: var(--sp-09);
+}
+
+.alloc-note {
+  font-size: var(--type-label-01);
+  color: var(--cds-text-helper);
+}
+
+.alloc-chart + .alloc-chart {
+  margin-top: var(--sp-07);
+}
+
+.alloc-title {
+  margin-bottom: var(--sp-02);
+}
+
+.alloc-finding {
+  margin: 0 0 var(--sp-04);
+  color: var(--cds-text-secondary);
+}
+
+.sankey svg {
+  display: block;
+  overflow: visible;
+}
+
+.sankey-link {
+  fill: none;
+  stroke-opacity: 0.35;
+  transition: stroke-opacity var(--cds-dur-fast) var(--cds-ease-productive);
+}
+
+.sankey-link:hover {
+  stroke-opacity: 0.6;
+}
+
+.sankey-node {
+  fill: var(--cds-text-primary);
+}
+
+.sankey-label,
+.sankey-value {
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--cds-background);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.sankey-label {
+  fill: var(--cds-text-primary);
+  font-weight: 600;
+}
+
+.sankey-value {
+  fill: var(--cds-text-secondary);
+}
+
+.alloc-table-wrap {
+  overflow-x: auto;
+  margin-top: var(--sp-03);
+}
+
+.alloc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.alloc-table th,
+.alloc-table td {
+  padding: var(--sp-03);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--cds-border-subtle);
+}
+
+.alloc-table thead th {
+  font-size: var(--type-label-01);
+  font-weight: 500;
+  color: var(--cds-text-helper);
+  border-bottom-color: var(--cds-text-primary);
+}
+
+.alloc-table .num {
+  text-align: right;
+}
+
+.alloc-table tfoot th,
+.alloc-table tfoot td {
+  font-weight: 700;
+  border-bottom: 3px double var(--cds-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sankey-link {
+    transition: none;
+  }
+}

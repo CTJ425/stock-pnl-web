@@ -24,7 +24,7 @@ import { getFeeRateHistory, getFeeRateOn, getStoredFeeRate } from '../../utils/s
 import { taipeiDateKey } from '../../utils/taipeiDate'
 import { WorkspaceFeeSettings, type FeeDraft } from '../WorkspaceFeeSettings'
 import { HoldingsLedger } from './HoldingsLedger'
-import { WatchSection } from './WatchSection'
+import { AllocationSection } from './AllocationSection'
 import { closedNote, taipeiToday } from '../MarketCalendar/marketCalendar'
 import { asOfLabel, combine, marketSums, type Combined, type MarketSums } from './dashboardSums'
 import { loadChunk } from '../../utils/chunkReload'
@@ -396,7 +396,7 @@ export function DashboardPage({
         )}
       </section>
 
-      <WatchSection refreshTrigger={refreshKey} onSelectTicker={onSelectTicker ?? (() => {})} />
+      {holdings.length > 0 && <AllocationSection rows={rows} prices={prices} usdTwd={usdTwd} />}
 
       {showRecalc && (
         <Suspense fallback={null}>

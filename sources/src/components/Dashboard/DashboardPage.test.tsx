@@ -15,9 +15,6 @@ const { useWorkspace, useStockPrices, useUsdTwdRate } = vi.hoisted(() => ({
 vi.mock('../../context/WorkspaceContext', () => ({ useWorkspace }))
 vi.mock('../../hooks/useStockPrices', () => ({ useStockPrices }))
 vi.mock('../../hooks/useUsdTwdRate', () => ({ useUsdTwdRate }))
-vi.mock('./WatchSection', () => ({
-  WatchSection: () => <div data-testid="watch-section" />,
-}))
 
 const TXS: Transaction[] = [
   {
@@ -73,6 +70,25 @@ describe('DashboardPage', () => {
     cleanup()
     vi.clearAllMocks()
     mockWorkspace()
+  })
+
+  // 2026-12-18: 持倉配置 replaced 觀察股票 at the foot of the page.
+  it('持倉配置取代觀察股票；沒有匯率時台股、美股分開畫', () => {
+    render(<DashboardPage onSelectTicker={vi.fn()} />)
+    const alloc = screen.getByRole('region', { name: '持倉配置' })
+    expect(within(alloc).getByTestId('alloc-TWD')).toBeTruthy()
+    expect(within(alloc).getByTestId('alloc-USD')).toBeTruthy()
+    expect(within(alloc).getByText('沒有美元匯率，台股、美股分開列')).toBeTruthy()
+    expect(screen.queryByText('觀察股票')).toBeNull()
+  })
+
+  it('有匯率時持倉配置合成一張台幣圖', () => {
+    useUsdTwdRate.mockReturnValue(32)
+    render(<DashboardPage onSelectTicker={vi.fn()} />)
+    const alloc = screen.getByRole('region', { name: '持倉配置' })
+    expect(within(alloc).getByTestId('alloc-TWD')).toBeTruthy()
+    expect(within(alloc).queryByTestId('alloc-USD')).toBeNull()
+    expect(within(alloc).getByText('台幣市值，美股依匯率 32.00 換算')).toBeTruthy()
   })
 
   // 2026-09-26 redesign: without SHORT rows there is no long/short split, and the figure is 持倉市值.

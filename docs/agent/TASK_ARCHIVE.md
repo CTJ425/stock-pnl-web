@@ -1,5 +1,15 @@
 # Completed Task Archive (TASK_ARCHIVE.md)
 
+## Archived 2026-12-18 16:05:00 Asia/Taipei —— Task 202 (done in one session)
+
+### Task 202: Dashboard 持倉配置 Sankey; remove 觀察股票 from the dashboard
+- **Status**: ✅ DONE (0.10.44)
+- **Agent**: Claude
+- **Timestamp**: 2026-12-18 16:05:00 Asia/Taipei
+- **Ask**: compare DESIGN.md with PROD and fill the gaps; preview Sankey / bullet / waterfall charts as artifacts; then 「距損益兩平取消掉，保留桑基圖就好，然後幫我直接commit&push到main」.
+- **Done**: `Charts/sankeyLayout.ts` (+ test), `Charts/SankeyChart.tsx`, `Dashboard/allocationLeaves.ts` (+ test), `Dashboard/AllocationSection.tsx`, `.alloc-*` / `.sankey-*` in `styles/dashboard.css`; `DashboardPage.tsx` renders `AllocationSection` in place of `WatchSection`; `WatchSection.tsx` + its test deleted. DESIGN.md records the 0.10.42 theme/skip-link work, night and chart tokens, existing exceptions, and the Sankey rules.
+- **Left as is (not asked)**: the watchlist itself — `AddWatchModal`, `watchlistService`, `useWatchQuote`, the 個股分析 picker, the `watchlist` table and its share of the after-hours batch scope — and `styles/watchlist.css`, which `AddWatchModal` still uses. With the dashboard block gone, watched stocks are only reachable from 個股分析.
+
 ## Archived 2026-10-12 09:39:05 Asia/Taipei —— dormant unfinished tasks 188, 178, 179, 181 (user request)
 
 > Moved verbatim from TASK.md to keep it under its 8 KB cap. Their open items are **not** done; `grep` this section before picking any of them up again.
