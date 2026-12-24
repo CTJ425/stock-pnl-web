@@ -176,3 +176,17 @@ only thing standing between a pasted log and the world.
   `cron.job`, select structural predicates (`command LIKE '%x-cron-secret%'`) or a narrow
   `regexp_match` for the action/url — **never select the command text, redacted or otherwise**
   (a redaction regex already failed once and printed the DEV `CRON_SECRET` into a transcript).
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `CTJ425/stock-pnl-web` (public repo; no raw logs in issues). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.

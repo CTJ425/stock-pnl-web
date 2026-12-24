@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個股頁改版對照</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ffffff; --band: #eff3f7; --band-strong: #e3e9f0;
+    --ink: #16191d; --ink-2: #444d58; --ink-3: #636c78;
+    --rule: #d3dae3; --rule-strong: #8a94a1;
+    --blue: #2c5785; --blue-deep: #234769;
+    --up: #c42f2b; --down: #17784a; --c1: #2a78d6;
+    --range-fill: rgba(44, 87, 133, 0.09);
+    --font: 'Public Sans', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #11151a; --band: #1a2129; --band-strong: #232c36;
+      --ink: #e7ebf0; --ink-2: #b3bdc9; --ink-3: #8f9aa8;
+      --rule: #29323d; --rule-strong: #5b6674;
+      --blue: #8db3e2; --blue-deep: #a9c6ea;
+      --up: #ff7d74; --down: #52c98c; --c1: #3987e5;
+      --range-fill: rgba(141, 179, 226, 0.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #11151a; --band: #1a2129; --band-strong: #232c36;
+    --ink: #e7ebf0; --ink-2: #b3bdc9; --ink-3: #8f9aa8;
+    --rule: #29323d; --rule-strong: #5b6674;
+    --blue: #8db3e2; --blue-deep: #a9c6ea;
+    --up: #ff7d74; --down: #52c98c; --c1: #3987e5;
+    --range-fill: rgba(141, 179, 226, 0.10);
+  }
+  * { box-sizing: border-box; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font);
+    font-size: 0.875rem; line-height: 1.5; font-variant-numeric: tabular-nums lining-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--blue); color: var(--paper); }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .page { max-width: 1248px; margin: 0 auto; padding: 0 24px 64px; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 32px 0 16px; border-bottom: 1px solid var(--ink); }
+  .top h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+  .top p { margin: 4px 0 0; color: var(--ink-2); max-width: 70ch; }
+  .btn {
+    height: 32px; padding: 0 12px; border: 1px solid var(--rule-strong); border-radius: 2px;
+    background: var(--paper); color: var(--ink); font: inherit; cursor: pointer;
+  }
+  .btn:hover { background: var(--band); }
+  .source { color: var(--ink-3); font-size: 0.75rem; margin: 8px 0 0; }
+
+  h2 { font-size: 1.25rem; font-weight: 700; margin: 48px 0 4px; }
+  h2 + .lede { margin: 0 0 16px; color: var(--ink-2); max-width: 75ch; }
+
+  /* diff ledger */
+  .diff { width: 100%; border-collapse: collapse; }
+  .diff th, .diff td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); }
+  .diff thead th { font-size: 0.75rem; font-weight: 500; color: var(--ink-3); border-bottom: 1px solid var(--ink); }
+  .diff tbody tr:last-child td, .diff tbody tr:last-child th { border-bottom: 3px double var(--ink); }
+  .diff tbody th { font-weight: 700; white-space: nowrap; }
+  .diff td.was { color: var(--ink-2); }
+  .diff td.why { color: var(--ink-2); }
+  .diff .same th, .diff .same td { color: var(--ink-3); font-weight: 400; }
+  .kind { display: inline-flex; height: 20px; align-items: center; padding: 0 6px; border: 1px solid var(--rule-strong); border-radius: 2px; font-size: 0.75rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .kind.new { border-color: var(--blue); color: var(--blue); }
+
+  /* before / after columns */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .side { min-width: 0; container-type: inline-size; }
+  .side-h { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); margin-bottom: 16px; }
+  .side-h b { font-size: 0.875rem; }
+  .side-h span { color: var(--ink-3); font-size: 0.75rem; }
+  .side.after .side-h b { color: var(--blue); }
+  .new-tag { display: inline-flex; height: 20px; align-items: center; padding: 0 6px; border: 1px solid var(--blue); color: var(--blue); border-radius: 2px; font-size: 0.75rem; font-weight: 600; vertical-align: middle; margin-left: 8px; }
+
+  /* stock head (shared) */
+  .qh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .qh h3 { margin: 0; font-size: 1.25rem; }
+  .qh .code { color: var(--ink-3); }
+  .badge { height: 20px; padding: 0 6px; border: 1px solid var(--rule-strong); border-radius: 2px; font-size: 0.75rem; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; }
+  .price { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .price .big { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .price .delta { font-weight: 600; }
+  .price .stamp { color: var(--ink-3); font-size: 0.75rem; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); margin: 0; }
+  .stats div { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 0.75rem; }
+  .stats dt { color: var(--ink-3); }
+  .stats dd { margin: 0; font-weight: 600; }
+  .hint { color: var(--ink-3); font-size: 0.75rem; margin: 8px 0 0; }
+  .kpi3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .kpi3 > div { border: 1px solid var(--rule); padding: 12px; }
+  .kpi3 .l { font-size: 0.75rem; color: var(--ink-3); }
+  .kpi3 .v { font-size: 1.25rem; font-weight: 700; }
+  .kpi3 .s { font-size: 0.75rem; color: var(--ink-3); }
+  .elsewhere { margin-top: 16px; padding-top: 8px; border-top: 1px dashed var(--rule-strong); }
+  .elsewhere .cap { font-size: 0.75rem; color: var(--ink-3); }
+
+  .totals { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); margin-top: 16px; }
+  .total { padding: 12px 12px 12px 0; }
+  .total + .total { padding-left: 12px; border-left: 1px solid var(--rule); }
+  .total .label { font-size: 0.75rem; font-weight: 500; color: var(--ink-3); }
+  .total .fig { font-size: 1.25rem; font-weight: 700; line-height: 1.3; margin-top: 2px; }
+  .total .note { font-size: 0.75rem; color: var(--ink-2); margin-top: 2px; }
+  @container (max-width: 560px) {
+    .totals { grid-template-columns: 1fr 1fr; }
+    .total + .total { padding-left: 0; border-left: 0; }
+    .total:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--rule); }
+    .total:nth-child(n+3) { border-top: 1px solid var(--rule); }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  .up { color: var(--up); } .down { color: var(--down); }
+
+  /* chart controls */
+  .ctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ctl h3 { margin: 0; font-size: 0.875rem; }
+  .joined { display: inline-flex; flex-wrap: wrap; }
+  .joined button {
+    height: 28px; padding: 0 10px; border: 1px solid var(--rule-strong); margin-left: -1px; background: var(--paper);
+    color: var(--ink-2); font: inherit; font-size: 0.75rem; cursor: pointer; border-radius: 0;
+  }
+  .joined button:first-child { margin-left: 0; border-radius: 2px 0 0 2px; }
+  .joined button:last-child { border-radius: 0 2px 2px 0; }
+  .joined button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--paper); font-weight: 600; position: relative; }
+  .joined button:disabled { color: var(--ink-3); cursor: not-allowed; background: var(--band); }
+  .joined button:not(:disabled):not([aria-pressed="true"]):hover { background: var(--band); }
+  .presets { display: flex; gap: 2px; flex-wrap: wrap; }
+  .presets button { height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 2px; background: none; color: var(--ink-2); font: inherit; font-size: 0.75rem; cursor: pointer; }
+  .presets button:hover { background: var(--band); }
+  .presets button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+  .presets .mine { color: var(--ink); font-weight: 600; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.75rem; color: var(--ink-2); margin-bottom: 4px; }
+  .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { display: inline-block; width: 16px; border-top: 2px solid var(--c1); }
+  .sw.dim { border-top: 1px solid var(--rule-strong); }
+
+  .chart { position: relative; touch-action: pan-y; }
+  .chart svg { display: block; width: 100%; height: 300px; user-select: none; }
+  .chart.sel svg { cursor: crosshair; }
+  .grid line { stroke: var(--rule); }
+  .grid .floor { stroke: var(--rule-strong); }
+  .axis text { fill: var(--ink-3); font-size: 12px; font-family: var(--font); }
+  .line { fill: none; stroke: var(--c1); stroke-width: 1.75; stroke-linejoin: round; }
+  .line.dim { stroke: var(--rule-strong); stroke-width: 1.25; }
+  .vol rect { fill: var(--rule-strong); opacity: 0.45; }
+  .band { fill: var(--range-fill); }
+  .edge { stroke: var(--blue); stroke-width: 1.5; }
+  .dot { fill: var(--paper); stroke: var(--blue); stroke-width: 2; }
+  .tag rect { fill: var(--blue); }
+  .tag text { fill: var(--paper); font-size: 12px; font-weight: 600; font-family: var(--font); }
+  .exdiv path { fill: var(--ink-3); }
+  .cross line { stroke: var(--ink-3); stroke-dasharray: 3 3; }
+  .cross circle { fill: var(--c1); stroke: var(--paper); stroke-width: 2; }
+  .tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--rule-strong); padding: 6px 10px; font-size: 0.75rem; white-space: nowrap; box-shadow: 0 4px 12px rgba(16, 24, 32, 0.12); display: none; z-index: 2; }
+  .tip .d { color: var(--ink-3); }
+  .tip .v { font-weight: 700; font-size: 0.875rem; }
+  .tip .ex { color: var(--ink-2); }
+  .tip.bar { position: static; display: block; box-shadow: none; border: 0; border-top: 1px solid var(--rule); padding: 8px 0 0; margin-top: 4px; white-space: normal; color: var(--ink-2); min-height: 2.2em; }
+
+  .result { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); margin-top: 8px; }
+  .result .span { grid-column: 1 / -1; padding: 8px 0; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .result .span b { font-weight: 700; }
+  .result .span span { color: var(--ink-3); font-size: 0.75rem; }
+  .result .cell { padding: 10px 10px 10px 0; }
+  .result .cell + .cell { padding-left: 10px; border-left: 1px solid var(--rule); }
+  .result .label { font-size: 0.75rem; color: var(--ink-3); }
+  .result .fig { font-size: 1.25rem; font-weight: 700; }
+  .result .note { font-size: 0.75rem; color: var(--ink-2); }
+  @container (max-width: 520px) {
+    .result { grid-template-columns: 1fr 1fr; }
+    .result .cell:nth-child(4) { border-left: 0; padding-left: 0; }
+    .result .cell:nth-child(n+4) { border-top: 1px solid var(--rule); }
+  }
+  .none { margin-top: 8px; padding: 12px; border: 1px dashed var(--rule-strong); color: var(--ink-3); font-size: 0.75rem; }
+
+  .verdict { margin-top: 16px; padding: 12px 0; border-top: 1px solid var(--rule); color: var(--ink-2); max-width: 90ch; }
+  .verdict b { color: var(--ink); }
+  .foot { margin: 48px 0 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 0.75rem; }
+  .foot li { padding: 2px 0; max-width: 90ch; }
+
+  @media (max-width: 1080px) { .pair { grid-template-columns: 1fr; gap: 40px; } }
+  @media (max-width: 720px) {
+    .page { padding: 0 16px 48px; }
+    .top h1 { font-size: 1.25rem; }
+    .diff thead { display: none; }
+    .diff, .diff tbody, .diff tr, .diff th, .diff td { display: block; width: 100%; }
+    .diff tr { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    .diff th, .diff td { border: 0; padding: 2px 0; }
+    .diff tbody tr:last-child { border-bottom: 3px double var(--ink); }
+    .diff tbody tr:last-child td, .diff tbody tr:last-child th { border-bottom: 0; }
+    .diff td.was::before { content: "現行："; color: var(--ink-3); }
+    .diff td.now::before { content: "改版："; color: var(--ink-3); }
+    .chart svg { height: 240px; }
+    .kpi3 { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div>
+      <h1>個股頁改版：前後對照</h1>
+      <p>左邊是現在線上的畫面，依程式碼重建；右邊是改版。兩邊用同一份 0056 真實資料，只對照這次有改動的兩塊：頁首數字和價格走勢圖。</p>
+      <p class="source">資料：0056 近兩年日收盤、成交量與配息，取自 Yahoo Finance，抓取於 2026/10/13 收盤後。「我的持有期間」的起點 2025/08/12 是假設的買進日，不是你的交易紀錄。</p>
+    </div>
+    <button class="btn" id="themeBtn" type="button">切換深色</button>
+  </header>
+
+  <h2>差異一覽</h2>
+  <p class="lede">改動集中在「這檔過去表現如何」這個問題。現行畫面可以看到當天報價和走勢，但要自己切分頁、自己心算才回答得了。</p>
+  <table class="diff">
+    <thead><tr><th>項目</th><th>現行</th><th>改版</th><th>差在哪</th></tr></thead>
+    <tbody>
+      <tr><th>頁首數字 <span class="kind new">新增</span></th>
+        <td class="was">只有當天報價 8 格：成交量、開盤、最高、最低、昨收、均價、漲跌幅、振幅</td>
+        <td class="now">8 格保留，下方加一排「近一年總覽」：殖利率、含息報酬、最大回撤、波動度</td>
+        <td class="why">一打開就知道這檔一年來賺多少、最慘跌多少、起伏多大，不用切分頁</td></tr>
+      <tr><th>殖利率 <span class="kind">移位</span></th>
+        <td class="was">在「基本面」分頁的估值指標裡，與本益比、股價淨值比並列</td>
+        <td class="now">移到頁首，數字下面直接寫出算法：近 12 個月配息 4.082 元 ÷ 現價</td>
+        <td class="why">對 ETF 來說殖利率是主要指標，而本益比、股價淨值比對 ETF 都是「—」</td></tr>
+      <tr><th>走勢圖的股價 <span class="kind new">新增</span></th>
+        <td class="was">只有實際成交價</td>
+        <td class="now">可切換「實際股價／含息還原」，另一條線用灰色疊在底下對照</td>
+        <td class="why">兩條線之間的距離就是配息；現行圖會讓高配息 ETF 看起來比實際報酬差</td></tr>
+      <tr><th>除息日 <span class="kind new">新增</span></th>
+        <td class="was">不標示；除息當天股價下跳，看起來像大跌</td>
+        <td class="now">圖底以 ▲ 標示，滑過顯示每股配多少錢</td>
+        <td class="why">分得清是除息還是真的下跌</td></tr>
+      <tr><th>區間報酬 <span class="kind new">新增</span></th>
+        <td class="was">切換區間只會改變圖的範圍，沒有報酬數字；滑過只顯示單日價格</td>
+        <td class="now">點兩下圖或按快速區間，算出含息報酬、只看股價、配息貢獻、區間內最大回撤</td>
+        <td class="why">「這段期間賺多少、多少來自配息」直接有答案，不用自己拿兩個價格心算</td></tr>
+      <tr><th>我的持有期間 <span class="kind new">新增</span></th>
+        <td class="was">沒有</td>
+        <td class="now">快速區間一鍵從你第一次買進算起，打開時預設選這個</td>
+        <td class="why">把市場資料和你自己的持股連在一起</td></tr>
+      <tr class="same"><th>不變</th>
+        <td colspan="3">1 日、5 日盤中走勢；我的持股概況；技術面 K 線、均線、布林通道，仍用實際股價，與券商 App 一致</td></tr>
+    </tbody>
+  </table>
+
+  <h2>頁首數字</h2>
+  <p class="lede">左邊要回答「這檔近一年表現如何」，得切到基本面看殖利率，報酬和風險則看不到。右邊同一個位置就有答案。</p>
+  <div class="pair">
+    <section class="side before" aria-label="現行頁首">
+      <div class="side-h"><b>現行</b><span>QuoteTab 頁首（走勢圖原本在右側，見下一段）</span></div>
+      <div id="headBefore"></div>
+      <div class="elsewhere">
+        <div class="cap">殖利率在另一個分頁：基本面 → 估值指標</div>
+        <div class="kpi3" id="kpiBefore"></div>
+      </div>
+    </section>
+    <section class="side after" aria-label="改版頁首">
+      <div class="side-h"><b>改版</b><span>同一個頁首，下方加一排近一年總覽</span></div>
+      <div id="headAfter"></div>
+      <div class="totals" id="totals"></div>
+      <p class="hint">四個數字都看最近 12 個月；報酬含配息，假設配息拿去再買回這檔。</p>
+    </section>
+  </div>
+
+  <h2>價格走勢圖</h2>
+  <p class="lede">兩張圖都可以操作。左邊只能換顯示範圍；右邊在圖上點兩下就能選區間，下面直接算出報酬。</p>
+  <div class="pair">
+    <section class="side before" aria-label="現行走勢圖">
+      <div class="side-h"><b>現行</b><span>IntradayChart：實際股價 + 成交量</span></div>
+      <div class="ctl">
+        <h3>走勢圖</h3>
+        <div class="joined" role="group" aria-label="走勢區間" id="rangesBefore">
+          <button type="button" disabled title="盤中走勢，這份對照沒有放">1日</button>
+          <button type="button" disabled title="盤中走勢，這份對照沒有放">5日</button>
+          <button type="button" data-r="1m">1月</button>
+          <button type="button" data-r="6m">6月</button>
+          <button type="button" data-r="ytd">今年</button>
+          <button type="button" data-r="1y">1年</button>
+          <button type="button" disabled title="這份對照只有近兩年資料">5年</button>
+          <button type="button" data-r="all">全部</button>
+        </div>
+      </div>
+      <div class="chart" id="chartBefore"><svg role="img" aria-label="現行走勢圖"></svg><div class="tip"></div></div>
+      <div class="tip bar" id="barBefore">滑過圖看單日價格</div>
+      <div class="none">沒有區間報酬。想知道這段期間賺多少，要自己拿起點和終點的價格相除，而且算出來的不含配息。</div>
+    </section>
+
+    <section class="side after" aria-label="改版走勢圖">
+      <div class="side-h"><b>改版</b><span>新增含息還原、除息標記、區間選取</span></div>
+      <div class="ctl">
+        <div class="presets" role="group" aria-label="快速區間" id="presetsAfter">
+          <button type="button" data-p="1m">近1月</button>
+          <button type="button" data-p="3m">近3月</button>
+          <button type="button" data-p="6m">近6月</button>
+          <button type="button" data-p="ytd">今年</button>
+          <button type="button" data-p="1y">近1年</button>
+          <button type="button" data-p="all">兩年</button>
+          <button type="button" data-p="mine" class="mine">我的持有期間</button>
+        </div>
+        <div class="joined" role="group" aria-label="股價基準" id="modeAfter">
+          <button type="button" data-m="raw" aria-pressed="false">實際股價</button>
+          <button type="button" data-m="adj" aria-pressed="true">含息還原</button>
+        </div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw"></i><span id="lgMain">含息還原</span></span>
+        <span><i class="sw dim"></i><span id="lgDim">實際股價（對照）</span></span>
+        <span><svg width="10" height="8" viewBox="0 0 10 8"><path d="M1,8 L9,8 L5,1Z" fill="currentColor"/></svg>除息日</span>
+      </div>
+      <div class="chart sel" id="chartAfter"><svg role="img" tabindex="0" aria-label="改版走勢圖。左右鍵移動，Enter 設定起點或終點，Esc 清除。"></svg><div class="tip"></div></div>
+      <div class="result" id="result" aria-live="polite"></div>
+      <p class="hint" id="hintStep"></p>
+    </section>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <ul class="foot">
+    <li>現行畫面依 <code>QuoteTab.tsx</code>、<code>IntradayChart.tsx</code>、<code>FundamentalTab.tsx</code> 的結構重建，配色沿用目前的設計系統；不是線上截圖，細節可能有小差異。</li>
+    <li>現行基本面的殖利率讀自證交所的估值資料，數字可能與這裡用配息自算的略有不同；本益比、股價淨值比對 ETF 本來就沒有值。</li>
+    <li>含息還原：每次配息都當作拿去再買這檔，回推每天的股價。改版的報酬、回撤、波動度都用含息還原價計算，不含手續費與證交稅。</li>
+  </ul>
+</main>
+
+<script>
+(() => {
+  const ROWS = [["2024-10-14",38.7,47452831],["2024-10-15",39.1,39734299],["2024-10-16",39.02,100341584],["2024-10-17",38.12,68080752],["2024-10-18",38.06,57800053],["2024-10-21",38.09,19833303],["2024-10-22",38.16,16769859],["2024-10-23",38.01,32316207],["2024-10-24",37.81,58519994],["2024-10-25",37.97,15755886],["2024-10-28",37.94,27253630],["2024-10-29",37.49,72480236],["2024-10-30",37.42,34822347],["2024-11-01",37.34,53926309],["2024-11-04",37.48,23956065],["2024-11-05",37.68,21306074],["2024-11-06",37.79,22556067],["2024-11-07",38.16,24017902],["2024-11-08",38.13,19982557],["2024-11-11",38.08,32465513],["2024-11-12",37.52,68605040],["2024-11-13",37.49,37871149],["2024-11-14",37.08,68442232],["2024-11-15",37.14,27684652],["2024-11-18",37.0,53461054],["2024-11-19",37.25,22701079],["2024-11-20",37.1,40867],["2024-11-21",37.1,20585206],["2024-11-22",37.33,16221731],["2024-11-25",37.48,17214008],["2024-11-26",37.31,22624496],["2024-11-27",36.71,90850473],["2024-11-28",36.5,60681566],["2024-11-29",36.6,31149510],["2024-12-02",37.02,19501574],["2024-12-03",37.05,28871915],["2024-12-04",37.09,15319572],["2024-12-05",37.21,14280361],["2024-12-06",37.3,24069592],["2024-12-09",37.3,33577349],["2024-12-10",37.05,29877552],["2024-12-11",36.91,31089692],["2024-12-12",37.02,11743306],["2024-12-13",36.88,41288944],["2024-12-16",36.54,55989803],["2024-12-17",36.48,39000102],["2024-12-18",36.8,17942961],["2024-12-19",36.63,35089278],["2024-12-20",36.42,34134047],["2024-12-23",36.85,16879678],["2024-12-24",36.96,13340041],["2024-12-25",36.99,19224762],["2024-12-26",37.09,16812507],["2024-12-27",37.05,15319231],["2024-12-30",36.83,32261433],["2024-12-31",36.68,41994827],["2025-01-02",36.7,81881220],["2025-01-03",36.78,52241559],["2025-01-06",37.22,57066355],["2025-01-07",37.3,40837297],["2025-01-08",37.3,31763335],["2025-01-09",36.73,110660795],["2025-01-10",36.56,98213788],["2025-01-13",36.0,172953269],["2025-01-14",36.36,47783461],["2025-01-15",36.12,78491178],["2025-01-16",36.39,70979577],["2025-01-17",35.35,109150266],["2025-01-20",35.52,38003095],["2025-01-21",35.64,25119599],["2025-01-22",35.78,25694697],["2025-02-03",35.45,104313948],["2025-02-04",35.2,66182351],["2025-02-05",35.62,23218985],["2025-02-06",35.71,22993474],["2025-02-07",35.85,13686178],["2025-02-10",35.88,26888476],["2025-02-11",36.02,16617435],["2025-02-12",36.02,16131562],["2025-02-13",36.34,25914224],["2025-02-14",36.29,19334558],["2025-02-17",36.6,31726967],["2025-02-18",36.68,20914856],["2025-02-19",36.84,22230111],["2025-02-20",36.83,20599444],["2025-02-21",37.0,23457612],["2025-02-24",36.98,25681813],["2025-02-25",36.9,27032545],["2025-02-26",37.09,24440082],["2025-02-27",36.71,48054719],["2025-03-03",36.53,60393136],["2025-03-04",36.46,46998122],["2025-03-05",36.7,17154909],["2025-03-06",36.76,18444738],["2025-03-07",36.6,23396087],["2025-03-10",36.42,39491265],["2025-03-11",36.17,93616324],["2025-03-12",36.17,23533753],["2025-03-13",35.93,44214637],["2025-03-14",35.89,40223678],["2025-03-17",36.13,23474149],["2025-03-18",36.41,16083622],["2025-03-19",36.15,29455437],["2025-03-20",36.46,15342481],["2025-03-21",36.4,17418294],["2025-03-24",36.3,37072979],["2025-03-25",36.25,34318697],["2025-03-26",36.35,16585346],["2025-03-27",36.07,59096996],["2025-03-28",35.8,142881051],["2025-03-31",34.76,248771173],["2025-04-01",35.26,79124889],["2025-04-02",35.17,78719530],["2025-04-07",31.66,107437879],["2025-04-08",30.6,393982118],["2025-04-09",28.69,418060265],["2025-04-10",31.55,29568640],["2025-04-11",32.21,184658465],["2025-04-14",32.66,122810007],["2025-04-15",33.14,69163587],["2025-04-16",32.85,87213838],["2025-04-17",32.6,67412102],["2025-04-18",32.69,50156779],["2025-04-21",32.37,116071899],["2025-04-22",31.98,161446418],["2025-04-23",31.62,59590215],["2025-04-24",31.46,44234720],["2025-04-25",31.97,40173146],["2025-04-28",32.15,29434314],["2025-04-29",32.34,25535925],["2025-04-30",32.22,25303629],["2025-05-02",32.64,41127413],["2025-05-05",32.37,53373195],["2025-05-06",32.68,38778307],["2025-05-07",32.64,25983215],["2025-05-08",32.84,23185201],["2025-05-09",33.11,30764242],["2025-05-12",33.47,31691203],["2025-05-13",33.88,40034162],["2025-05-14",34.44,44900765],["2025-05-15",34.39,33379353],["2025-05-16",34.51,37604634],["2025-05-19",34.2,39335870],["2025-05-20",34.19,20333517],["2025-05-21",34.56,42820735],["2025-05-22",34.45,19609728],["2025-05-23",34.29,25347002],["2025-05-26",34.2,28192805],["2025-05-27",33.93,39296853],["2025-05-28",33.94,21642189],["2025-05-29",34.08,16089050],["2025-06-02",33.53,66962891],["2025-06-03",33.79,19385420],["2025-06-04",34.09,21004503],["2025-06-05",34.01,27171027],["2025-06-06",34.01,25487303],["2025-06-09",34.14,24098202],["2025-06-10",34.53,42358503],["2025-06-11",34.59,30330714],["2025-06-12",34.59,26471222],["2025-06-13",34.59,38832521],["2025-06-16",34.6,33784542],["2025-06-17",34.65,28786182],["2025-06-18",34.7,29556162],["2025-06-19",34.41,49709251],["2025-06-20",34.21,61197988],["2025-06-23",33.9,69586525],["2025-06-24",34.45,25247531],["2025-06-25",34.61,46141573],["2025-06-26",34.65,115104217],["2025-06-27",34.69,58914728],["2025-06-30",34.62,38807785],["2025-07-01",34.71,48928394],["2025-07-02",34.85,37168877],["2025-07-03",35.15,38823137],["2025-07-04",34.89,57109182],["2025-07-07",34.83,56062406],["2025-07-08",34.65,50457893],["2025-07-09",34.95,27227068],["2025-07-10",35.04,33330849],["2025-07-11",35.2,27590354],["2025-07-14",35.03,61292347],["2025-07-15",35.26,49383279],["2025-07-16",35.48,54161191],["2025-07-17",35.54,47775941],["2025-07-18",35.6,88926708],["2025-07-21",34.8,66878374],["2025-07-22",34.42,69431831],["2025-07-23",34.78,29258867],["2025-07-24",34.85,26554057],["2025-07-25",34.87,23910424],["2025-07-28",34.96,32172396],["2025-07-29",34.7,41542299],["2025-07-30",34.77,31500629],["2025-07-31",34.79,29520030],["2025-08-01",34.81,37777108],["2025-08-04",34.79,28666175],["2025-08-05",35.11,42112549],["2025-08-06",35.1,30245021],["2025-08-07",35.19,40317578],["2025-08-08",35.24,22935862],["2025-08-11",35.23,26709494],["2025-08-12",35.21,23365987],["2025-08-13",35.07,34514567],["2025-08-14",35.05,21673765],["2025-08-15",35.03,20696052],["2025-08-18",35.1,22755573],["2025-08-19",35.01,19759789],["2025-08-20",34.5,111644682],["2025-08-21",34.71,18250735],["2025-08-22",34.6,20208022],["2025-08-25",34.94,22810027],["2025-08-26",34.91,12633997],["2025-08-27",35.04,26097940],["2025-08-28",35.04,15700170],["2025-08-29",34.99,17386072],["2025-09-01",34.66,45505960],["2025-09-02",34.67,23944128],["2025-09-03",34.76,16767541],["2025-09-04",34.91,20649872],["2025-09-05",35.11,23952328],["2025-09-08",35.41,48322619],["2025-09-09",35.66,50076618],["2025-09-10",36.07,92908295],["2025-09-11",35.97,67917506],["2025-09-12",36.18,43772934],["2025-09-15",36.22,32481077],["2025-09-16",36.31,33339127],["2025-09-17",36.18,27174970],["2025-09-18",36.4,33877613],["2025-09-19",36.56,29374715],["2025-09-22",36.8,35757052],["2025-09-23",36.94,55869485],["2025-09-24",36.89,37577548],["2025-09-25",36.96,56761315],["2025-09-26",36.51,74606940],["2025-09-30",36.8,45522667],["2025-10-01",36.81,48078265],["2025-10-02",37.04,47274389],["2025-10-03",37.04,38286428],["2025-10-07",37.46,74294294],["2025-10-08",37.43,38497659],["2025-10-09",37.42,47476031],["2025-10-13",36.94,137917346],["2025-10-14",36.59,107833855],["2025-10-15",36.67,65149401],["2025-10-16",37.19,48610777],["2025-10-17",37.11,132777069],["2025-10-20",37.49,50790652],["2025-10-21",37.66,71068688],["2025-10-22",37.75,85152066],["2025-10-23",36.81,100299283],["2025-10-27",37.24,74116415],["2025-10-28",37.13,41693186],["2025-10-29",37.47,90348376],["2025-10-30",37.4,56653921],["2025-10-31",37.46,62382262],["2025-11-03",37.33,46587802],["2025-11-04",36.96,67933112],["2025-11-05",36.78,128830703],["2025-11-06",36.95,47289971],["2025-11-07",36.55,53493759],["2025-11-10",36.57,30555626],["2025-11-11",36.41,27327226],["2025-11-12",36.46,22947097],["2025-11-13",36.51,20895528],["2025-11-14",36.13,100385476],["2025-11-17",35.79,110559844],["2025-11-18",35.0,182154054],["2025-11-19",34.74,111064874],["2025-11-20",35.5,35081044],["2025-11-21",35.0,80731566],["2025-11-24",35.15,26925247],["2025-11-25",35.15,28881092],["2025-11-26",35.69,30003098],["2025-11-27",36.13,33281315],["2025-11-28",36.02,26127469],["2025-12-01",36.0,23375577],["2025-12-02",36.11,22671783],["2025-12-03",36.31,20042410],["2025-12-04",36.4,18479886],["2025-12-05",36.55,23157829],["2025-12-08",36.62,30374895],["2025-12-09",36.58,20859901],["2025-12-10",36.59,21381226],["2025-12-11",36.33,33453869],["2025-12-12",36.46,17912442],["2025-12-15",36.28,39735314],["2025-12-16",36.07,73996396],["2025-12-17",36.2,22741514],["2025-12-18",36.11,39165667],["2025-12-19",36.38,19798143],["2025-12-22",36.72,36178771],["2025-12-23",36.54,36922833],["2025-12-24",36.55,24536310],["2025-12-26",36.61,31955828],["2025-12-29",36.73,34991694],["2025-12-30",36.69,32032624],["2025-12-31",36.73,29741773],["2026-01-02",37.01,54418981],["2026-01-05",37.13,80814823],["2026-01-06",37.26,59509756],["2026-01-07",37.62,82945251],["2026-01-08",37.41,62321611],["2026-01-09",37.4,37923716],["2026-01-12",37.67,45367756],["2026-01-13",37.74,64650986],["2026-01-14",37.96,51069293],["2026-01-15",38.01,51889651],["2026-01-16",38.26,62522581],["2026-01-19",38.42,80763523],["2026-01-20",38.45,85492094],["2026-01-21",38.21,151198982],["2026-01-22",37.76,94692758],["2026-01-23",37.73,85002349],["2026-01-26",38.23,89376380],["2026-01-27",38.51,89822793],["2026-01-28",38.62,55331192],["2026-01-29",38.26,56257617],["2026-01-30",37.58,83636801],["2026-02-02",37.15,84567947],["2026-02-03",37.63,35952190],["2026-02-04",37.84,28599526],["2026-02-05",37.55,36181641],["2026-02-06",37.52,39114504],["2026-02-09",38.03,66449128],["2026-02-10",38.34,73816311],["2026-02-11",38.7,119730309],["2026-02-23",39.13,99724641],["2026-02-24",39.72,87779792],["2026-02-25",40.05,84947316],["2026-02-26",40.29,57127391],["2026-03-02",39.9,71484582],["2026-03-03",39.13,88593355],["2026-03-04",37.74,167482841],["2026-03-05",38.5,53267764],["2026-03-06",38.63,35583137],["2026-03-09",37.58,147432305],["2026-03-10",37.88,46986922],["2026-03-11",38.64,44233813],["2026-03-12",38.53,26637056],["2026-03-13",38.5,30569167],["2026-03-16",38.81,36694731],["2026-03-17",39.13,31768548],["2026-03-18",39.42,31581402],["2026-03-19",38.88,47005479],["2026-03-20",38.77,36494222],["2026-03-23",37.97,107079651],["2026-03-24",38.04,48257492],["2026-03-25",38.58,30704534],["2026-03-26",38.56,29805940],["2026-03-27",38.43,50474140],["2026-03-30",37.85,95247991],["2026-03-31",37.13,144688569],["2026-04-01",38.11,48393643],["2026-04-02",37.82,138790121],["2026-04-07",38.07,72664375],["2026-04-08",39.02,83107345],["2026-04-09",39.08,38161127],["2026-04-10",39.41,48771639],["2026-04-13",39.52,46305474],["2026-04-14",39.97,68350641],["2026-04-15",40.25,80349212],["2026-04-16",40.8,54748478],["2026-04-17",40.98,68231538],["2026-04-20",41.47,71242287],["2026-04-21",41.97,75701776],["2026-04-22",42.61,143623428],["2026-04-23",40.65,172748186],["2026-04-24",40.95,65882120],["2026-04-27",40.9,145163040],["2026-04-28",41.11,78383832],["2026-04-29",40.93,40507762],["2026-04-30",40.9,45814404],["2026-05-04",41.92,103916634],["2026-05-05",42.62,96661067],["2026-05-06",43.86,104957737],["2026-05-07",44.72,73333443],["2026-05-08",44.85,96427282],["2026-05-11",45.76,69477568],["2026-05-12",45.58,69532981],["2026-05-13",45.15,67160814],["2026-05-14",45.15,34567533],["2026-05-15",44.45,57557884],["2026-05-18",44.5,56063533],["2026-05-19",44.01,54015107],["2026-05-20",44.04,27812085],["2026-05-21",45.44,49153118],["2026-05-22",46.35,55621769],["2026-05-25",48.35,63000486],["2026-05-26",48.32,48166501],["2026-05-27",49.64,60323190],["2026-05-28",48.83,60619887],["2026-05-29",50.2,56985438],["2026-06-01",51.9,57525395],["2026-06-02",52.8,68018099],["2026-06-03",53.8,47221183],["2026-06-04",52.65,64268840],["2026-06-05",51.8,68719277],["2026-06-08",49.45,121128569],["2026-06-09",51.25,57577236],["2026-06-10",49.62,69338231],["2026-06-11",49.59,65868885],["2026-06-12",50.6,42278491],["2026-06-15",51.5,32874211],["2026-06-16",51.55,29713566],["2026-06-17",51.95,28943663],["2026-06-18",52.8,32758862],["2026-06-22",54.05,46393189],["2026-06-23",53.6,51799601],["2026-06-24",53.15,48220412],["2026-06-25",53.2,28343648],["2026-06-26",51.45,70851389],["2026-06-29",51.8,35259036],["2026-06-30",53.25,41444341],["2026-07-01",52.75,48312600],["2026-07-02",52.6,55181889],["2026-07-03",52.85,32981684],["2026-07-06",53.25,53895140],["2026-07-07",52.15,86814433],["2026-07-08",52.35,48243562],["2026-07-09",52.65,25566607],["2026-07-13",52.4,47377542],["2026-07-14",51.75,122930019],["2026-07-15",53.0,30819927],["2026-07-16",52.65,41710404],["2026-07-17",50.75,176197138],["2026-07-20",49.95,159366407],["2026-07-21",49.55,56449836],["2026-07-22",50.95,62409652],["2026-07-23",50.65,28910820],["2026-07-24",50.2,28225324],["2026-07-27",50.0,55509686],["2026-07-28",48.19,107006035],["2026-07-29",46.73,130052977],["2026-07-30",46.29,73045248],["2026-07-31",49.48,90889539],["2026-08-03",49.82,37024532],["2026-08-04",50.6,36549593],["2026-08-05",51.45,58245547],["2026-08-06",51.3,21169560],["2026-08-07",51.05,14344266],["2026-08-10",52.45,66315154],["2026-08-11",52.3,23951841],["2026-08-12",52.7,34281802],["2026-08-13",53.0,43655840],["2026-08-14",53.4,48362892],["2026-08-17",53.0,25206176],["2026-08-18",52.7,29813323],["2026-08-19",52.0,28380329],["2026-08-20",52.05,17717807],["2026-08-21",52.4,13164921],["2026-08-24",52.3,14718612],["2026-08-25",52.55,19440683],["2026-08-26",53.25,30254466],["2026-08-27",53.6,36491601],["2026-08-28",53.85,18650777],["2026-08-31",54.6,55098429],["2026-09-01",54.85,27606045],["2026-09-02",55.1,32721881],["2026-09-03",54.5,25395603],["2026-09-04",55.4,22306133],["2026-09-07",55.85,23401133],["2026-09-08",55.75,16402621],["2026-09-09",55.75,15274486],["2026-09-10",55.7,13556591],["2026-09-11",55.3,22757885],["2026-09-14",55.4,17735652],["2026-09-15",55.0,23455225],["2026-09-16",55.55,16877006],["2026-09-17",56.3,25339783],["2026-09-18",56.85,18541381],["2026-09-21",57.15,20766858],["2026-09-22",56.85,37003147],["2026-09-23",56.6,24753260],["2026-09-24",56.65,21833833],["2026-09-29",56.55,36062058],["2026-09-30",56.95,31107673],["2026-10-01",56.85,39812821],["2026-10-02",57.05,57350990],["2026-10-05",57.85,43968426],["2026-10-06",58.1,38524539],["2026-10-07",58.45,27324172],["2026-10-08",58.3,38424423],["2026-10-13",58.55,62313620]];
+  const DIVS = [["2024-10-17",1.07],["2025-01-17",1.07],["2025-04-23",1.07],["2025-07-21",0.866],["2025-10-23",0.866],["2026-01-22",0.866],["2026-04-23",1.0],["2026-07-21",1.35]];
+  const TODAY = {"open": 57.95, "high": 58.6, "low": 57.6, "volume": 62313620};
+  const MY_FIRST_BUY = '2025-08-12';
+
+  const days = ROWS.map(r => r[0]), raw = ROWS.map(r => r[1]), vol = ROWS.map(r => r[2]);
+  const N = days.length, last = N - 1;
+  const t = s => Date.parse(s);
+  const iso = d => d.toISOString().slice(0, 10);
+  const fmtD = s => s.replace(/-/g, '/');
+  const adj = raw.slice();
+  for (const [ex, amt] of DIVS) {
+    const j = days.findIndex(d => d >= ex);
+    if (j <= 0) continue;
+    const r = 1 - amt / raw[j - 1];
+    for (let i = 0; i < j; i++) adj[i] *= r;
+  }
+  const exIdx = DIVS.map(([ex, amt]) => ({ ex, amt, i: days.findIndex(d => d >= ex) })).filter(x => x.i > 0);
+  const idxOnOrBefore = s => { let i = 0; while (i < last && days[i + 1] <= s) i++; return i; };
+  const shift = (s, m, y = 0) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() + y); d.setUTCMonth(d.getUTCMonth() - m); return iso(d); };
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(2) + '%';
+  const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+  const maxDD = (a, b) => { let p = adj[a], dd = 0; for (let i = a; i <= b; i++) { p = Math.max(p, adj[i]); dd = Math.min(dd, adj[i] / p - 1); } return dd; };
+
+  // ---------- head ----------
+  const chg = raw[last] - raw[last - 1], chgPct = chg / raw[last - 1];
+  const head = `
+    <div class="qh"><h3>元大高股息</h3><span class="code">0056</span><span class="badge">ETF</span></div>
+    <div class="price"><span class="big ${cls(chg)}">${raw[last].toFixed(2)}</span>
+      <span class="delta ${cls(chg)}">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(2)}　${pct(chgPct)}</span>
+      <span class="stamp">${fmtD(days[last])} 收盤</span></div>
+    <dl class="stats">
+      <div><dt>成交量</dt><dd>${Math.round(TODAY.volume / 1000).toLocaleString('en-US')} 張</dd></div>
+      <div><dt>開盤</dt><dd>${TODAY.open.toFixed(2)}</dd></div>
+      <div><dt>最高</dt><dd>${TODAY.high.toFixed(2)}</dd></div>
+      <div><dt>最低</dt><dd>${TODAY.low.toFixed(2)}</dd></div>
+      <div><dt>昨收</dt><dd>${raw[last - 1].toFixed(2)}</dd></div>
+      <div><dt>均價</dt><dd>—</dd></div>
+      <div><dt>漲跌幅</dt><dd class="${cls(chg)}">${pct(chgPct)}</dd></div>
+      <div><dt>振幅</dt><dd>${((TODAY.high - TODAY.low) / raw[last - 1] * 100).toFixed(2)}%</dd></div>
+    </dl>
+    <p class="hint">今天已經收盤，這是收盤的價格，到明天開盤前都不會再變。</p>`;
+  document.getElementById('headBefore').innerHTML = head;
+  document.getElementById('headAfter').innerHTML = head;
+
+  const y1 = idxOnOrBefore(shift(days[last], 0, -1));
+  const d1 = exIdx.filter(x => x.i > y1);
+  const cash1 = d1.reduce((s, x) => s + x.amt, 0);
+  const yld = cash1 / raw[last];
+  const ret1 = adj[last] / adj[y1] - 1, pr1 = raw[last] / raw[y1] - 1, dd1 = maxDD(y1, last);
+  const lr = []; for (let i = y1 + 1; i <= last; i++) lr.push(Math.log(adj[i] / adj[i - 1]));
+  const mu = lr.reduce((s, v) => s + v, 0) / lr.length;
+  const vola = Math.sqrt(lr.reduce((s, v) => s + (v - mu) ** 2, 0) / (lr.length - 1)) * Math.sqrt(252);
+  const ddw = (() => { let p = y1, b = { a: y1, b: y1, v: 0 }; for (let i = y1; i <= last; i++) { if (adj[i] > adj[p]) p = i; const v = adj[i] / adj[p] - 1; if (v < b.v) b = { a: p, b: i, v }; } return b; })();
+
+  document.getElementById('kpiBefore').innerHTML = `
+    <div><div class="l">本益比 (PER)</div><div class="v">—</div><div class="s">ETF 不適用</div></div>
+    <div><div class="l">殖利率</div><div class="v">${(yld * 100).toFixed(2)}%</div><div class="s">近一年現金股利相對現價的比率</div></div>
+    <div><div class="l">股價淨值比 (PBR)</div><div class="v">—</div><div class="s">ETF 不適用</div></div>`;
+  document.getElementById('totals').innerHTML = `
+    <div class="total"><div class="label">殖利率<span class="new-tag">移到這裡</span></div><div class="fig">${(yld * 100).toFixed(2)}%</div><div class="note">近 12 個月配息 ${cash1.toFixed(3)} 元 ÷ 現價</div></div>
+    <div class="total"><div class="label">近一年報酬（含息）<span class="new-tag">新增</span></div><div class="fig ${cls(ret1)}">${pct(ret1)}</div><div class="note">只看股價 ${pct(pr1)}</div></div>
+    <div class="total"><div class="label">近一年最大回撤<span class="new-tag">新增</span></div><div class="fig ${cls(dd1)}">${pct(dd1)}</div><div class="note">${fmtD(days[ddw.a]).slice(5)} 高點跌到 ${fmtD(days[ddw.b]).slice(5)}</div></div>
+    <div class="total"><div class="label">近一年波動度<span class="new-tag">新增</span></div><div class="fig">${(vola * 100).toFixed(2)}%</div><div class="note">越大代表起伏越大</div></div>`;
+
+  // ---------- chart engine ----------
+  const niceTicks = (lo, hi, n) => {
+    const s0 = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(s0)));
+    const s = [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= s0);
+    const o = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) o.push(+v.toFixed(4)); return o;
+  };
+
+  function makeChart(root, opt) {
+    const svg = root.querySelector('svg'), tip = root.querySelector('.tip');
+    const st = opt.state;
+    let g = null;
+    function draw() {
+      const W = svg.clientWidth, H = svg.clientHeight;
+      if (!W) return;
+      const narrow = W < 520;
+      const m = { l: 40, r: 10, t: opt.selectable ? 24 : 8, b: 26 };
+      const i0 = st.i0 ?? 0, i1 = st.i1 ?? last;
+      const series = st.mode === 'adj' ? adj : raw;
+      const other = st.mode === 'adj' ? raw : adj;
+      const vis = series.slice(i0, i1 + 1).concat(opt.dim ? other.slice(i0, i1 + 1) : []);
+      const volH = opt.volume ? 46 : 0;
+      let lo = Math.min(...vis), hi = Math.max(...vis); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+      const plotB = H - m.b - volH;
+      const x = i => m.l + (W - m.l - m.r) * (i - i0) / Math.max(1, i1 - i0);
+      const y = v => m.t + (plotB - m.t) * (1 - (v - lo) / (hi - lo));
+      g = { x, y, m, W, H, series, i0, i1 };
+      let h = '<g class="grid">';
+      const ticks = niceTicks(lo, hi, narrow ? 4 : 5);
+      for (const v of ticks) h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+      h += `<line class="floor" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/></g><g class="axis">`;
+      for (const v of ticks) h += `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+      const span = i1 - i0, months = span > 200 ? (narrow ? [1, 7] : [1, 4, 7, 10]) : null;
+      let lastKey = '', lastX = -99;
+      for (let i = i0; i <= i1; i++) {
+        const d = days[i], mm = +d.slice(5, 7);
+        let lab = null;
+        if (months) { const k = d.slice(0, 7); if (k !== lastKey) { lastKey = k; if (months.includes(mm) && i > i0 + 3) lab = mm === 1 ? d.slice(0, 4) : mm + '月'; } }
+        else { const k = span > 40 ? d.slice(0, 7) : d; if (k !== lastKey) { lastKey = k; if (i > i0 + 1) lab = span > 40 ? mm + '月' : (i - i0) % 5 === 0 ? `${mm}/${+d.slice(8)}` : null; } }
+        if (lab && x(i) - lastX > 44) { h += `<text x="${x(i)}" y="${H - m.b + 17}" text-anchor="middle">${lab}</text>`; lastX = x(i); }
+      }
+      h += '</g>';
+      if (opt.volume) {
+        const vmax = Math.max(...vol.slice(i0, i1 + 1));
+        const bw = Math.max(1, (W - m.l - m.r) / (span + 1) * 0.7);
+        h += '<g class="vol">';
+        for (let i = i0; i <= i1; i++) { const vh = (volH - 6) * vol[i] / vmax; h += `<rect x="${x(i) - bw / 2}" y="${H - m.b - vh}" width="${bw}" height="${vh}"/>`; }
+        h += '</g>';
+      }
+      if (st.a !== null && st.b !== null) h += `<rect class="band" x="${x(st.a)}" y="${m.t}" width="${x(st.b) - x(st.a)}" height="${H - m.b - m.t}"/>`;
+      const path = s => { let p = ''; for (let i = i0; i <= i1; i++) p += `${i === i0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(s[i]).toFixed(1)}`; return p; };
+      if (opt.dim) h += `<path class="line dim" d="${path(other)}"/>`;
+      h += `<path class="line" d="${path(series)}"/>`;
+      if (opt.exdiv) { h += '<g class="exdiv">'; for (const e of exIdx) if (e.i >= i0 && e.i <= i1) { const ex = x(e.i), fy = H - m.b; h += `<path d="M${ex - 4},${fy} L${ex + 4},${fy} L${ex},${fy - 7}Z"/>`; } h += '</g>'; }
+      for (const [k, txt] of [['a', '起'], ['b', '迄']]) {
+        const i = st[k]; if (i === null) continue;
+        const px = x(i);
+        h += `<line class="edge" x1="${px}" x2="${px}" y1="${m.t}" y2="${H - m.b}"/>`;
+        const lab = `${txt} ${fmtD(days[i]).slice(2)}`, w = lab.length * 7 + 10;
+        const lx = Math.min(Math.max(k === 'a' ? px - w : px, m.l), W - m.r - w);
+        h += `<g class="tag"><rect x="${lx}" y="${m.t - 21}" width="${w}" height="18" rx="2"/><text x="${lx + 5}" y="${m.t - 8}">${lab}</text></g>`;
+        h += `<circle class="dot" cx="${px}" cy="${y(series[i])}" r="4.5"/>`;
+      }
+      if (st.cursor !== null && st.cursor >= i0 && st.cursor <= i1) {
+        const px = x(st.cursor);
+        h += `<g class="cross"><line x1="${px}" x2="${px}" y1="${m.t}" y2="${H - m.b}"/><circle cx="${px}" cy="${y(series[st.cursor])}" r="4"/></g>`;
+      }
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = h;
+      opt.onTip && opt.onTip(st.cursor, g, tip);
+    }
+    const idxAt = ev => {
+      const r = svg.getBoundingClientRect();
+      const f = (ev.clientX - r.left - g.m.l) / (r.width - g.m.l - g.m.r);
+      return Math.max(g.i0, Math.min(g.i1, g.i0 + Math.round(f * (g.i1 - g.i0))));
+    };
+    svg.addEventListener('pointermove', ev => { if (!g) return; st.cursor = idxAt(ev); draw(); });
+    svg.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { st.cursor = null; draw(); } });
+    if (opt.selectable) {
+      svg.addEventListener('click', ev => g && opt.onPick(idxAt(ev)));
+      svg.addEventListener('keydown', ev => {
+        if (st.cursor === null) st.cursor = last;
+        const step = ev.shiftKey ? 20 : 1;
+        if (ev.key === 'ArrowLeft') st.cursor = Math.max(0, st.cursor - step);
+        else if (ev.key === 'ArrowRight') st.cursor = Math.min(last, st.cursor + step);
+        else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); opt.onPick(st.cursor); return; }
+        else if (ev.key === 'Escape') { opt.onClear(); return; }
+        else return;
+        ev.preventDefault(); draw();
+      });
+    }
+    new ResizeObserver(draw).observe(root);
+    return { draw };
+  }
+
+  // ---------- before: windowed raw line + volume, single-day readout ----------
+  const sb = { mode: 'raw', a: null, b: null, cursor: null, i0: 0, i1: last };
+  const barBefore = document.getElementById('barBefore');
+  const before = makeChart(document.getElementById('chartBefore'), {
+    state: sb, volume: true,
+    onTip(i) {
+      if (i === null) { barBefore.textContent = '滑過圖看單日價格'; return; }
+      const c = raw[i] - (i ? raw[i - 1] : raw[i]);
+      barBefore.innerHTML = `${fmtD(days[i])}　成交 <b>${raw[i].toFixed(2)}</b>　<span class="${cls(c)}">${c >= 0 ? '▲' : '▼'} ${Math.abs(c).toFixed(2)}</span>　成交量 ${Math.round(vol[i] / 1000).toLocaleString('en-US')} 張`;
+    },
+  });
+  const setBefore = r => {
+    const from = { '1m': shift(days[last], 1), '6m': shift(days[last], 6), ytd: (+days[last].slice(0, 4) - 1) + '-12-31', '1y': shift(days[last], 0, -1), all: days[0] }[r];
+    sb.i0 = idxOnOrBefore(from); sb.i1 = last;
+    document.querySelectorAll('#rangesBefore button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === r)));
+    before.draw();
+  };
+  document.getElementById('rangesBefore').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) setBefore(b.dataset.r); });
+
+  // ---------- after: full span, adj/raw, ex-div marks, two-click range ----------
+  const sa = { mode: 'adj', a: null, b: null, cursor: null, preset: null };
+  const after = makeChart(document.getElementById('chartAfter'), {
+    state: sa, selectable: true, dim: true, exdiv: true,
+    onPick(i) {
+      sa.preset = null;
+      if (sa.a === null || sa.b !== null) { sa.a = i; sa.b = null; }
+      else if (i === sa.a) return;
+      else { sa.b = i; if (sa.b < sa.a) [sa.a, sa.b] = [sa.b, sa.a]; }
+      renderAfter();
+    },
+    onClear() { sa.a = sa.b = null; sa.preset = null; renderAfter(); },
+    onTip(i, g, tip) {
+      if (i === null || !g) { tip.style.display = 'none'; return; }
+      const e = exIdx.find(z => z.i === i);
+      tip.innerHTML = `<div class="d">${fmtD(days[i])}</div><div class="v">${g.series[i].toFixed(2)} <span class="d">${sa.mode === 'adj' ? '含息還原' : '實際股價'}</span></div>${sa.mode === 'adj' ? `<div class="ex">實際股價 ${raw[i].toFixed(2)}</div>` : ''}${e ? `<div class="ex">除息日，每股配 ${e.amt} 元</div>` : ''}`;
+      tip.style.display = 'block';
+      const px = g.x(i), tw = tip.offsetWidth;
+      tip.style.left = (px > g.W / 2 ? px - tw - 12 : px + 12) + 'px';
+      tip.style.top = (g.m.t + 8) + 'px';
+    },
+  });
+  function renderAfter() {
+    document.querySelectorAll('#presetsAfter button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === sa.preset)));
+    const el = document.getElementById('result'), hint = document.getElementById('hintStep');
+    if (sa.a === null || sa.b === null) {
+      hint.textContent = sa.a === null ? '在圖上點起點。' : `起點 ${fmtD(days[sa.a])}，再點終點。`;
+      el.innerHTML = `<div class="span"><b>尚未選擇區間</b><span>點兩下圖，或按上方快速區間</span></div>` +
+        ['區間報酬（含息）', '只看股價', '配息貢獻', '區間內最大回撤'].map(l => `<div class="cell"><div class="label">${l}</div><div class="fig">—</div></div>`).join('');
+      after.draw(); return;
+    }
+    hint.textContent = '再點一下圖可以重新選起點；按 Esc 清除。';
+    const a = sa.a, b = sa.b, span = Math.round((t(days[b]) - t(days[a])) / 864e5);
+    const r = adj[b] / adj[a] - 1, pr = raw[b] / raw[a] - 1, dd = maxDD(a, b);
+    const inD = exIdx.filter(x => x.i > a && x.i <= b), cash = inD.reduce((s, x) => s + x.amt, 0);
+    const ann = span > 366 ? Math.pow(1 + r, 365 / span) - 1 : null;
+    const pp = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(2) + ' 點';
+    el.innerHTML = `
+      <div class="span"><b>${fmtD(days[a])} → ${fmtD(days[b])}</b><span>${sa.preset === 'mine' ? '從你第一次買進・' : ''}共 ${span} 天</span></div>
+      <div class="cell"><div class="label">區間報酬（含息）</div><div class="fig ${cls(r)}">${pct(r)}</div><div class="note">${ann === null ? '一年以內不年化' : '年化 ' + pct(ann)}</div></div>
+      <div class="cell"><div class="label">只看股價</div><div class="fig ${cls(pr)}">${pct(pr)}</div><div class="note">${raw[a].toFixed(2)} → ${raw[b].toFixed(2)}</div></div>
+      <div class="cell"><div class="label">配息貢獻</div><div class="fig">${pp(r - pr)}</div><div class="note">${inD.length ? `除息 ${inD.length} 次，${cash.toFixed(3)} 元` : '期間沒有除息'}</div></div>
+      <div class="cell"><div class="label">區間內最大回撤</div><div class="fig ${cls(dd)}">${pct(dd)}</div><div class="note">含息還原價</div></div>`;
+    after.draw();
+  }
+  const setAfter = p => {
+    const ld = days[last];
+    const from = { '1m': shift(ld, 1), '3m': shift(ld, 3), '6m': shift(ld, 6), ytd: (+ld.slice(0, 4) - 1) + '-12-31', '1y': shift(ld, 0, -1), all: days[0], mine: MY_FIRST_BUY }[p];
+    sa.a = idxOnOrBefore(from); sa.b = last; sa.preset = p; renderAfter();
+  };
+  document.getElementById('presetsAfter').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) setAfter(b.dataset.p); });
+  document.querySelectorAll('#modeAfter button').forEach(b => b.addEventListener('click', () => {
+    sa.mode = b.dataset.m;
+    document.querySelectorAll('#modeAfter button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('lgMain').textContent = sa.mode === 'adj' ? '含息還原' : '實際股價';
+    document.getElementById('lgDim').textContent = sa.mode === 'adj' ? '實際股價（對照）' : '含息還原（對照）';
+    after.draw();
+  }));
+
+  // the concrete payoff, computed from the same data
+  const a0 = idxOnOrBefore(MY_FIRST_BUY);
+  const rM = adj[last] / adj[a0] - 1, pM = raw[last] / raw[a0] - 1;
+  document.getElementById('verdict').innerHTML =
+    `<b>用同一個問題比較：</b>「我從 ${fmtD(MY_FIRST_BUY)} 買進到現在，賺了多少？」現行畫面要切到「全部」、找出兩個價格自己算，得到的是 <b>${pct(pM)}</b>，而且漏掉了配息。改版按一下「我的持有期間」，就顯示含息 <b class="${cls(rM)}">${pct(rM)}</b>，其中 <b>${((rM - pM) * 100).toFixed(2)} 個百分點</b>來自期間內 ${exIdx.filter(x => x.i > a0).length} 次配息。`;
+
+  setBefore('all');
+  setAfter('mine');
+
+  // theme: follow the system until the viewer picks one
+  const btn = document.getElementById('themeBtn');
+  const isDark = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const syncBtn = () => { btn.textContent = isDark() ? '切換淺色' : '切換深色'; };
+  delete document.documentElement.dataset.theme; syncBtn();
+  btn.addEventListener('click', () => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; syncBtn(); before.draw(); after.draw(); });
+})();
+</script>
+</body>
+</html>
