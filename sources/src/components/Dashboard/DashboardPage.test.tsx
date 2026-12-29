@@ -251,8 +251,8 @@ describe('DashboardPage — 融券空單（Task 141 Stage B）', () => {
     expect(screen.queryByTestId('holding-group-SHORT-mktval')).toBeNull()
     expect(longGroup.querySelectorAll('td')).toHaveLength(1)
     expect(shortGroup.querySelectorAll('td')).toHaveLength(1)
-    expect(longGroup.querySelector('td')?.getAttribute('colspan')).toBe('6')
-    expect(shortGroup.querySelector('td')?.getAttribute('colspan')).toBe('6')
+    expect(longGroup.querySelector('td')?.getAttribute('colspan')).toBe('7')
+    expect(shortGroup.querySelector('td')?.getAttribute('colspan')).toBe('7')
   })
 
   it('T14 只有一條腿有價格時，淨額不成立：不顯示數字', () => {
@@ -783,5 +783,114 @@ describe('DashboardPage — 台股休市提示', () => {
     mockWorkspace(TXS.filter((t) => t.market === 'US'))
     render(<DashboardPage onOpenCalendar={vi.fn()} />)
     expect(screen.queryByText(/休市/)).toBeNull()
+  })
+})
+
+// docs/agent/specs/holdings-avg-price-column.md
+describe('DashboardPage — 均價欄', () => {
+  const SHORT_TX: Transaction = {
+    id: 'short1',
+    workspace_id: 'ws-1',
+    tx_date: '2026-08-02',
+    market: 'TPE',
+    ticker: '2603',
+    name: '長榮',
+    tx_type: 'SELL',
+    price: 100,
+    qty: 1000,
+    fee_tax: 522,
+    tx_nature: 'SHORT',
+    created_at: '2026-08-02T00:00:00Z',
+  }
+  const cell = (testId: string, c: string) =>
+    screen.getByTestId(testId).querySelector(`td[data-c="${c}"]`) as HTMLElement
+  const avg = (testId: string) => {
+    const td = cell(testId, 'avg')
+    return {
+      main: td.querySelector('.hl-avg-main')?.textContent,
+      raw: td.querySelector('.hl-avg-raw')?.textContent,
+      phone: td.querySelector('.hl-m-only')?.textContent,
+    }
+  }
+
+  beforeEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+    // 台股含費 (950 × 1000 + 1,425) / 1000 = 951.425；美股含費 (200 × 10 + 5) / 10 = 200.5
+    mockWorkspace([TXS[0], { ...TXS[1], fee_tax: 5 }, SHORT_TX])
+  })
+
+  it('表頭七欄，均價¹ 緊鄰現價² 左邊', () => {
+    render(<DashboardPage />)
+    const heads = [...document.querySelectorAll('.hl-table > thead th')].map((th) => th.textContent)
+    expect(heads).toEqual(['股票', '股數', '均價1', '現價2', '漲跌幅', '市值', '未實現淨損益3'])
+  })
+
+  it('多單不展開就看得到含費與未含費均價，台股、美股各用自己的幣別', () => {
+    render(<DashboardPage />)
+    expect(avg('holding-row-2330')).toEqual({
+      main: 'NT$951.43',
+      raw: '未含費 950.00',
+      phone: '1,000 股 · 均 NT$951.43（未含費 950.00）',
+    })
+    expect(avg('holding-row-AAPL')).toEqual({
+      main: 'US$200.50',
+      raw: '未含費 200.00',
+      phone: '10 股 · 均 US$200.50（未含費 200.00）',
+    })
+  })
+
+  it('空單顯示建倉均價：扣稅費的在上，成交價在下，手機股數不帶負號', () => {
+    render(<DashboardPage />)
+    // (100 × 1000 − 522) / 1000 = 99.478
+    expect(avg('holding-row-2603-SHORT')).toEqual({
+      main: 'NT$99.48',
+      raw: '未含費 100.00',
+      phone: '1,000 股 · 均 NT$99.48（未含費 100.00）',
+    })
+  })
+
+  it('沒有報價時均價照樣顯示', () => {
+    useStockPrices.mockReturnValue({ prices: {}, loading: false, refreshedAt: null, refresh: vi.fn() })
+    render(<DashboardPage />)
+    expect(avg('holding-row-2330').main).toBe('NT$951.43')
+    expect(cell('holding-row-2330', 'px').textContent).toBe('現 —')
+  })
+
+  it('手機的現價前綴是「現」，股數移到均價那一行', () => {
+    render(<DashboardPage />)
+    expect(cell('holding-row-2330', 'px').querySelector('.hl-m-only')?.textContent).toBe('現 ')
+    expect(cell('holding-row-2330', 'px').textContent).not.toContain('股')
+  })
+
+  it('小計列與持股列的欄位順序一致，展開的明細橫跨七欄', async () => {
+    const user = userEvent.setup()
+    render(<DashboardPage />)
+    const cols = (testId: string) =>
+      [...screen.getByTestId(testId).children].map((td) => td.getAttribute('data-c'))
+    const expected = ['stock', 'qty', 'avg', 'px', 'chg', 'mv', 'unr']
+    for (const id of ['holding-row-2330', 'holding-row-2603-SHORT', 'tw-subtotal', 'us-subtotal']) {
+      expect(cols(id)).toEqual(expected)
+    }
+    expect(cell('tw-subtotal', 'avg').textContent).toBe('')
+    await user.click(screen.getByTestId('holding-row-2330'))
+    expect(document.querySelector('.hl-detail > td')?.getAttribute('colspan')).toBe('7')
+    expect(document.querySelector('.hl-group-head > th')?.getAttribute('colspan')).toBe('7')
+  })
+
+  it('註腳三條依序對應 ¹ 均價、² 現價、³ 未實現淨損益', () => {
+    render(<DashboardPage />)
+    const notes = [...document.querySelectorAll('.stmt-holdings .stmt-notes > li')].map((li) => li.textContent ?? '')
+    expect(notes).toHaveLength(3)
+    expect(notes[0]).toBe(
+      '均價：上行為含手續費平均成本（空單為含稅費建倉均價），下行為未含費成交均價；點一列可看保本賣出價。',
+    )
+    expect(notes[1]).toMatch(/^現價：/)
+    expect(notes[2]).toMatch(/^未實現淨損益：/)
+  })
+
+  it('表格外框可用鍵盤聚焦捲動', () => {
+    render(<DashboardPage />)
+    expect(screen.getByRole('region', { name: '持股明細表' }).getAttribute('tabindex')).toBe('0')
   })
 })

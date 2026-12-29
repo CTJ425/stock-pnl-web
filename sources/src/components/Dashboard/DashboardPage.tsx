@@ -386,6 +386,7 @@ export function DashboardPage({
             />
             {/* Footnotes replace the header "?" icons: every definition is readable without hovering. */}
             <ol className="stmt-notes">
+              <li>均價：上行為含手續費平均成本（空單為含稅費建倉均價），下行為未含費成交均價；點一列可看保本賣出價。</li>
               <li>現價：台股接近即時，每分鐘更新；美股最多延遲 20 分鐘。收盤後是當天的收盤價。紅色代表比昨天收盤高、綠色代表比昨天收盤低。標「快取」代表暫時抓不到新價格，不上色。</li>
               <li>
                 未實現淨損益：如果現在全部賣掉，大約會賺賠多少。台股依{basisText}賣出手續費，再扣證交稅；美股只扣買進手續費。

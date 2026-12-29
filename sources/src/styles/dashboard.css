@@ -679,7 +679,9 @@ table.hl-table {
 }
 
 .hl-row td {
-  height: 48px;
+  height: 52px;
+  padding-top: 6px;
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--cds-border-subtle);
 }
 
@@ -732,6 +734,26 @@ table.hl-table {
 
 .hl-name {
   color: var(--cds-text-secondary);
+}
+
+/* 均價: fee-inclusive over 未含費. Phones print both on one line instead (.hl-m-only). */
+.hl-avg {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
+.hl-avg-main {
+  font-weight: 500;
+  color: var(--cds-text-primary);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.hl-avg-raw {
+  font-size: var(--type-label-01);
+  font-weight: 400;
+  color: var(--cds-text-helper);
 }
 
 /* 現價: red above yesterday's close, green below, normal ink when flat — also on phones, where the cell is grey. */
@@ -1086,11 +1108,13 @@ table.hl-table {
 
   .hl-row {
     display: grid;
-    /* Right: the P&L over its return. Left: name, then shares · price with the day's move after it. */
+    /* Right: the P&L over its return. Left: name, then price with the day's move after it.
+       Below, full width: shares · average price with and without fees. */
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
       'stock stock unr'
-      'px chg unr';
+      'px chg unr'
+      'avg avg avg';
     gap: 2px var(--sp-04);
     padding: var(--sp-04) 0;
     border-bottom: 1px solid var(--cds-border-subtle);
@@ -1113,6 +1137,13 @@ table.hl-table {
     min-width: 0;
   }
 
+  .hl-row td[data-c='avg'] {
+    grid-area: avg;
+    text-align: left;
+    font-size: 0.8125rem;
+    color: var(--cds-text-helper);
+    white-space: normal;
+  }
 
   .hl-row td[data-c='px'] {
     grid-area: px;
@@ -1147,6 +1178,10 @@ table.hl-table {
   .hl-row .hl-unr > span + span {
     font-size: 0.8125rem;
     font-weight: 500;
+  }
+
+  .hl-d-only {
+    display: none;
   }
 
   .hl-m-only {
@@ -1195,6 +1230,7 @@ table.hl-table {
   }
 
   .hl-subtotal td[data-c='qty'],
+  .hl-subtotal td[data-c='avg'],
   .hl-subtotal td[data-c='px'],
   .hl-subtotal td[data-c='chg'],
   .hl-subtotal td[data-c='mv'] {

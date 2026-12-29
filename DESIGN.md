@@ -100,7 +100,7 @@ components:
     rounded: "{rounded.control}"
     height: "20px"
   ledger-row:
-    height: "48px"
+    height: "52px"
   ledger-row-hover:
     backgroundColor: "{colors.paper-band}"
   skip-link:
@@ -123,7 +123,7 @@ The dark theme is the same statement at night: blue-black paper and pale ink, ne
 **Theme selection (0.10.42).** The stored preference (`stock-pnl-web/theme`: `light`, `dark` or unset = follow the OS) is resolved by an inline script in `index.html` before the first paint, so there is no flash of the wrong theme. It sets `data-theme` on `<html>`, the `color-scheme` meta (`light dark` when following the OS) and `theme-color` (`#ffffff` / `#11151a`). `:root` carries `color-scheme: light dark` and narrows it to the active theme, so native controls and scrollbars match. In CSS the dark values sit on `:root` and the light ones on `:root[data-theme='light']`.
 
 **Key characteristics:**
-- One number per cell. Secondary figures (未含費, 券商, 淨收, cost, break-even) open under the row, never stacked into it.
+- One number per cell, except the `均價` column which stacks fee-inclusive average cost over muted fee-exclusive average price (`未含費 …`) so both compare against `現價` without expanding. Other secondary figures (券商, 淨收, cost, break-even, trades) open under the row.
 - Qualifiers sit beside the figure they qualify; there is no metadata strip.
 - Help is printed as footnotes under the table, not "?" icons.
 - Red = up, green = down, always signed; the market colours never carry error or warning meaning.
@@ -169,7 +169,7 @@ Restrained: neutrals of paper and ink plus one ruling blue; the market colours a
 
 - Content column 1200px (container 1248px with 24px gutters; 16px on phones). The app bar is 56px with a hairline below.
 - The dashboard opens with the totals block (未實現淨損益 wide, 持倉市值 beside it, split by a vertical hairline, closed by a 3px double rule), then the holdings ledger grouped by market, then footnotes, then 持倉配置 (a Sankey of market value). The 觀察股票 block that used to close the page was removed 2026-12-18.
-- Phones (≤720px): totals stack (the lead figure full width; further totals side by side, a lone one full width); ledger rows become two-line entries (name + unrealized / shares · price + move + return, the return right-aligned under the P&L); navigation moves to a fixed bottom bar.
+- Phones (≤720px): totals stack (the lead figure full width; further totals side by side, a lone one full width); ledger rows become three-line entries (`name + ticker` & `unrealized` / `現 price + move` & `return` / `shares · 均 avg（未含費 raw）`, full width); navigation moves to a fixed bottom bar.
 - More space above a heading than below it; the ledger starts 48px under the totals.
 
 ## Elevation & Depth
@@ -185,7 +185,7 @@ Square statement geometry. Tables, blocks and panels have 0px corners; controls 
 - **Buttons:** 36px (32px small), label centred at 600. Primary is the only filled button. Destructive stays an outline until hovered or focused.
 - **Fields:** fully ruled 40px boxes (44px on phones, 16px text to stop iOS zoom); focus is a 2px ruling-blue inset ring.
 - **Header navigation:** text links the full bar height; current page is ink 700 over a 2px ruling-blue underline. Icons appear only when labels collapse (≤1020px). Bottom bar: accent colour plus a 2px top rule on the current cell.
-- **Holdings ledger:** 6 columns (股票, 股數, 現價, 漲跌幅, 市值, 未實現淨損益), always ordered by 市值, largest first, with no sort control (the 市值 / 未實現損益 / 代號 buttons were removed 2026-09-28: within a group of a few holdings they rarely changed the order); the whole row toggles its sub-ledger (cost, the three unrealized-P&L methods with 「目前採用」, the trades of that stock, 個股分析).
+- **Holdings ledger:** 7 columns (股票, 股數, 均價, 現價, 漲跌幅, 市值, 未實現淨損益), always ordered by 市值, largest first, with no sort control (the 市值 / 未實現損益 / 代號 buttons were removed 2026-09-28: within a group of a few holdings they rarely changed the order). `均價` sits directly left of `現價` and stacks fee-inclusive average cost over muted `未含費` average price (for short legs, opening average proceeds with/without fees & tax). The whole row toggles its sub-ledger (cost, break-even, the three unrealized-P&L methods with 「目前採用」, the trades of that stock, 個股分析).
 - **Fee settings:** one form (`WorkspaceFeeSettings`) opened in place from the 未實現淨損益 basis link or in a modal from the workspace menu. Left: the discount, its effective date and history. Middle: 「你的券商 App 怎麼算」 as a segmented choice — 玉山 / 元大 (presets reconciled against those apps) / 其他券商／自訂 — with the four settings (退法, 賣出預扣費率, 分批捨去, 當沖稅) summarised in one line and folded behind 改單項; 自訂 or a non-matching combination shows them. The broker is derived from the four stored fields, never stored. The action bar (儲存／取消) is sticky — above the bottom nav on phones — and, on the dashboard, prints the TW unrealized total saved → previewed. A workspace that never saved a rate shows a warning-ink stamp 「手續費折扣未設定」 before the basis link, which then reads 「台股先用不打折 0.1425% 預扣・設定折扣」; saving the form (at 不打折 too) removes it.
 - **Tags:** 20px, 12px/600, 1px rule, 2px corner.
 - **Skip link (0.10.42):** the first focusable element; hidden until keyboard focus, then a filled ruling-blue control (`--accent-ink` text, 600, 2px corner) pinned 8px from the top-left that jumps past the header navigation.
@@ -196,7 +196,7 @@ Square statement geometry. Tables, blocks and panels have 0px corners; controls 
 ## Do's and Don'ts
 
 - **Do** print qualifiers beside the number they qualify (as-of time, FX rate, fee basis).
-- **Do** keep one number per cell and move extra figures into the row's sub-ledger.
+- **Do** keep one number per cell (aside from the `均價` fee-inclusive / `未含費` pair) and move extra figures into the row's sub-ledger.
 - **Do** keep TW and US apart when no FX rate is known, and say so; never guess a conversion.
 - **Don't** add a metadata strip of label/value pairs above the totals.
 - **Don't** use "?" icons for definitions; write a footnote.

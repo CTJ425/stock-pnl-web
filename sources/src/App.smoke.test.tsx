@@ -253,10 +253,13 @@ describe('App（本機模式煙霧測試）', () => {
     expect(document.querySelector('.tx-type .tx-chip-spot')?.textContent).toBe('現股')
     expect(screen.getByText('1,000')).toBeTruthy()
 
-    // Dashboard: Holdings and average price (500712 / 1000 = 500.712 → NT$500.71), in the row's detail
+    // Dashboard: Holdings and average price (500712 / 1000 = 500.712 → NT$500.71), on the row and in its detail
     await user.click(screen.getByRole('button', { name: /庫存總覽/ }))
-    await user.click(await screen.findByTestId('holding-row-2330'))
-    expect(await screen.findByText('NT$500.71')).toBeTruthy()
+    const holdingRow = await screen.findByTestId('holding-row-2330')
+    expect(within(holdingRow).getByText('NT$500.71')).toBeTruthy()
+    await user.click(holdingRow)
+    const holdingDetail = document.querySelector('.hl-detail') as HTMLElement
+    expect(within(holdingDetail).getByText('NT$500.71')).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: /未實現淨損益/ })).toBeTruthy()
 
     // Annual Revenue: KPI vs. Year Column

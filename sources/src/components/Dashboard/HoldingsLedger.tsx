@@ -1,9 +1,10 @@
 /**
  * The holdings statement (2026-09-26 redesign): one printed line per holding, grouped by market
- * with a subtotal, six columns on desktop and a two-line entry on phones.
+ * with a subtotal, seven columns on desktop and a three-line entry on phones.
  *
- * Each row carries one number per cell. Everything that used to sit on a second line (未含費,
- * 券商, 淨收, cost, break-even) opens under the row: the holding's own sub-ledger, with the three
+ * Each row carries one number per cell, except 均價, which stacks the fee-inclusive average over the
+ * 未含費 one so both compare against 現價 (2026-12-29). Everything else that used to sit on a second
+ * line (券商, 淨收, cost, break-even) opens under the row: the holding's own sub-ledger, with the three
  * ways broker apps compute unrealized P&L side by side and the trades that built the position.
  */
 import { Fragment, useMemo, useState } from 'react'
@@ -25,7 +26,7 @@ import {
 import { displayStockName } from '../../services/usStockNames'
 import type { MarketSums } from './dashboardSums'
 
-const COLS = 6
+const COLS = 7
 /** Trades shown per holding before the list points to 交易紀錄. */
 const STOPS_SHOWN = 6
 
@@ -73,6 +74,17 @@ function realizedByTx(ledger: Ledger): Map<string, number> {
     }
   }
   return map
+}
+
+/**
+ * Average price with and without fees. A short leg's is what opening it brought in per share
+ * (net of fee, tax and borrow cost / gross), the same figures as 建倉均價 in the row detail.
+ */
+function avgPrices(row: HoldingRow): { avgCost: number; rawAvgCost: number } {
+  const h = row.holding
+  if (row.direction === 'LONG') return { avgCost: h.avgCost, rawAvgCost: h.rawAvgCost }
+  if (h.shortQty <= 0) return { avgCost: 0, rawAvgCost: 0 }
+  return { avgCost: h.shortProceeds / h.shortQty, rawAvgCost: h.shortRawProceeds / h.shortQty }
 }
 
 function Skeleton({ label }: { label: string }) {
@@ -314,6 +326,9 @@ function MarketGroup({
     // without a close keeps the normal ink (not pnl-flat's grey): only a real move gets a colour.
     const pxClass = row.priceStale || !row.dayChange ? '' : pnlClass(row.dayChange)
     const missing = row.price === null
+    const { avgCost, rawAvgCost } = avgPrices(row)
+    const avgText = fmtPrice(avgCost, currency)
+    const rawAvgText = fmtPrice(rawAvgCost, currency).replace(/^(NT|US)\$/, '')
     return (
       <Fragment key={row.rowKey}>
         <tr
@@ -342,8 +357,17 @@ function MarketGroup({
           <td className="num" data-c="qty">
             {fmtQty(row.rowQty)}
           </td>
+          <td className="num" data-c="avg">
+            <span className="hl-avg hl-d-only">
+              <span className="hl-avg-main">{avgText}</span>
+              <span className="hl-avg-raw">未含費 {rawAvgText}</span>
+            </span>
+            <span className="hl-m-only">
+              {fmtQty(Math.abs(row.rowQty))} 股 · 均 {avgText}（未含費 {rawAvgText}）
+            </span>
+          </td>
           <td className="num" data-c="px">
-            <span className="hl-m-only">{fmtQty(Math.abs(row.rowQty))} 股 · </span>
+            <span className="hl-m-only">現 </span>
             {missing ? (
               loading ? <Skeleton label="現價載入中" /> : '—'
             ) : (
@@ -449,6 +473,7 @@ function MarketGroup({
       <tr className="hl-subtotal" data-testid={`${prefix}-subtotal`}>
         <td data-c="stock">{label}小計</td>
         <td data-c="qty" />
+        <td data-c="avg" />
         <td data-c="px" />
         <td data-c="chg" />
         <td className="num" data-c="mv">
@@ -513,19 +538,22 @@ export function HoldingsLedger({
         <h2>持股明細</h2>
         <span className="hl-count">{count} 檔・依市值排列</span>
       </div>
-      <div className="hl-scroll">
+      <div className="hl-scroll" tabIndex={0} role="region" aria-label="持股明細表">
         <table className="hl-table">
           <thead>
             <tr>
               <th scope="col">股票</th>
               <th scope="col" className="num">股數</th>
               <th scope="col" className="num">
-                現價<sup>1</sup>
+                均價<sup>1</sup>
+              </th>
+              <th scope="col" className="num">
+                現價<sup>2</sup>
               </th>
               <th scope="col" className="num">漲跌幅</th>
               <th scope="col" className="num">市值</th>
               <th scope="col" className="num">
-                未實現淨損益<sup>2</sup>
+                未實現淨損益<sup>3</sup>
               </th>
             </tr>
           </thead>
